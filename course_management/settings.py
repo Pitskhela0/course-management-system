@@ -33,6 +33,7 @@ THIRD_PARTY_APPS = [
     'corsheaders',
     'drf_spectacular',
     'django_filters',
+    'rest_framework_simplejwt.token_blacklist',
 ]
 
 LOCAL_APPS = [
