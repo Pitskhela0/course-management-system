@@ -27,11 +27,11 @@ def run_tests():
     print("Test files found")
 
     # Create tests directory and __init__.py if needed
-    if not os.path.exists(''):
-        os.makedirs('')
+    if not os.path.exists('tests'):
+        os.makedirs('tests')
 
-    if not os.path.exists('__init__.py'):
-        with open('__init__.py', 'w') as f:
+    if not os.path.exists('tests/__init__.py'):
+        with open('tests/__init__.py', 'w') as f:
             f.write('# Tests package\n')
 
     # Setup Django

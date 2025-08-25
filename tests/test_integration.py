@@ -110,7 +110,6 @@ class SubmissionGradingFlowTest(APITestCase):
             name='Test Course', description='Test', owner=self.teacher
         )
 
-
         CourseTeacher.objects.get_or_create(
             course=self.course,
             teacher=self.teacher,
