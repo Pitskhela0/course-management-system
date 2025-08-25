@@ -20,23 +20,21 @@ class Course(models.Model):
         help_text="The teacher who created this course"
     )
 
-    # Timestamps
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-    deleted_at = models.DateTimeField(null=True, blank=True)  # Soft delete
+    deleted_at = models.DateTimeField(null=True, blank=True)
 
-    # Many-to-many relationships with through_fields specified
     teachers = models.ManyToManyField(
         settings.AUTH_USER_MODEL,
         through='CourseTeacher',
-        through_fields=('course', 'teacher'),  # Fix: Specify which fields to use
+        through_fields=('course', 'teacher'),
         related_name='teaching_courses',
         blank=True
     )
     students = models.ManyToManyField(
         settings.AUTH_USER_MODEL,
         through='Enrollment',
-        through_fields=('course', 'student'),  # Fix: Specify which fields to use
+        through_fields=('course', 'student'),
         related_name='enrolled_courses',
         blank=True
     )
@@ -58,6 +56,7 @@ class Course(models.Model):
     def save(self, *args, **kwargs):
         self.full_clean()
         super().save(*args, **kwargs)
+
 
 class CourseTeacher(models.Model):
     """

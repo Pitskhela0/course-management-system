@@ -28,7 +28,6 @@ class HomeworkSubmission(models.Model):
         related_name='homework_submissions'
     )
 
-    # Submission content
     submission_text = models.TextField(blank=True)
     submission_file = models.ForeignKey(
         'files.File',
@@ -38,7 +37,6 @@ class HomeworkSubmission(models.Model):
         related_name='homework_submissions'
     )
 
-    # Submission metadata
     status = models.CharField(
         max_length=20,
         choices=Status.choices,
@@ -49,19 +47,17 @@ class HomeworkSubmission(models.Model):
         help_text="Is this the latest submission for this homework?"
     )
 
-    # Timestamps
     submitted_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         db_table = 'homework_submissions'
         indexes = [
-            models.Index(fields=['homework'], name='idx_hw_sub_homework'),      # Shortened
-            models.Index(fields=['student'], name='idx_hw_sub_student'),        # Shortened
-            models.Index(fields=['status'], name='idx_hw_sub_status'),          # Shortened
-            models.Index(fields=['is_latest'], name='idx_hw_sub_latest'),       # Shortened
+            models.Index(fields=['homework'], name='idx_hw_sub_homework'),
+            models.Index(fields=['student'], name='idx_hw_sub_student'),
+            models.Index(fields=['status'], name='idx_hw_sub_status'),
+            models.Index(fields=['is_latest'], name='idx_hw_sub_latest'),
         ]
-        # Ensure only one latest submission per homework/student combination
         constraints = [
             models.UniqueConstraint(
                 fields=['homework', 'student'],
@@ -78,7 +74,6 @@ class HomeworkSubmission(models.Model):
         if self.student and not self.student.is_student():
             raise ValidationError("Only students can submit homework.")
 
-        # Check if student is enrolled in the course
         if (self.homework and self.student and
                 not self.homework.lecture.course.students.filter(id=self.student.id).exists()):
             raise ValidationError("Student must be enrolled in the course.")
@@ -86,7 +81,6 @@ class HomeworkSubmission(models.Model):
     def save(self, *args, **kwargs):
         """Handle submission versioning logic."""
         if self.is_latest:
-            # Set all other submissions for this homework/student to not latest
             HomeworkSubmission.objects.filter(
                 homework=self.homework,
                 student=self.student
@@ -94,6 +88,7 @@ class HomeworkSubmission(models.Model):
 
         self.full_clean()
         super().save(*args, **kwargs)
+
 
 class Grade(models.Model):
     """
@@ -117,7 +112,6 @@ class Grade(models.Model):
         help_text="Grade out of 100"
     )
 
-    # Timestamps
     graded_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -145,7 +139,6 @@ class Grade(models.Model):
         self.full_clean()
         super().save(*args, **kwargs)
 
-        # Update submission status to graded
         self.submission.status = HomeworkSubmission.Status.GRADED
         self.submission.save(update_fields=['status'])
 
@@ -170,7 +163,6 @@ class GradeComment(models.Model):
     )
     comment = models.TextField()
 
-    # Timestamps
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

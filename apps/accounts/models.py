@@ -14,10 +14,8 @@ class User(AbstractUser):
         TEACHER = 'Teacher', 'Teacher'
         STUDENT = 'Student', 'Student'
 
-    # Override email to make it required and unique
     email = models.EmailField(unique=True)
 
-    # Add required fields from our database schema
     first_name = models.CharField(max_length=100)
     last_name = models.CharField(max_length=100)
     role = models.CharField(
@@ -26,15 +24,13 @@ class User(AbstractUser):
         help_text="User's role in the system"
     )
 
-    # Timestamps (created_at is automatically added by Django as date_joined)
     updated_at = models.DateTimeField(auto_now=True)
 
-    # Make email the login field instead of username
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = ['username', 'first_name', 'last_name', 'role']
 
     class Meta:
-        db_table = 'users'  # Match our SQL schema table name
+        db_table = 'users'
         indexes = [
             models.Index(fields=['role'], name='idx_users_role'),
         ]
