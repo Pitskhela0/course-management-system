@@ -1,10 +1,11 @@
+from channels.layers import get_channel_layer
 from rest_framework import status, permissions
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
-from django.shortcuts import get_object_or_404
 from django.db import IntegrityError
 from drf_spectacular.utils import extend_schema
-
+from ...courses.tasks import (send_email_to_students, ensure_zoom_meeting, send_reminder_to_students)
+from asgiref.sync import async_to_sync
 from django.db import models
 from apps.courses.models import Course, Lecture, Homework, Enrollment, CourseTeacher
 from ..serializers.course import (
@@ -353,8 +354,41 @@ def create_lecture(request, course_id):
         )
 
     serializer = LectureSerializer(data=request.data, context={'course': course})
+
     if serializer.is_valid():
         lecture = serializer.save()
+        #
+        channel_layer = get_channel_layer()
+
+        async_to_sync(channel_layer.group_send)(
+            f"course_{course.id}",
+            {
+                "type": "lecture_created",
+                "lecture": {
+                    "id": lecture.id,
+                    "topic": lecture.topic,
+                    "starts_at": lecture.starts_at.isoformat() if lecture.starts_at else None,
+                },
+            }
+        )
+
+        starts_at = lecture.starts_at
+
+        if starts_at:
+            ensure_zoom_meeting.delay(lecture.id)
+
+            from datetime import timedelta
+            from django.utils.timezone import now
+
+            reminder_time = starts_at - timedelta(hours=1)
+            if reminder_time > now():
+                student_emails = list(course.students.values_list("email", flat=True))
+
+                send_reminder_to_students.apply_async(
+                    args=[student_emails, 'Lecture reminder', f"Reminder for {course.name}, starts in 1 hour", lecture.id],
+                    eta=reminder_time
+                )
+
         return Response(LectureSerializer(lecture).data, status=status.HTTP_201_CREATED)
 
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -508,6 +542,11 @@ def create_homework(request, course_id, lecture_id):
     serializer = HomeworkSerializer(data=request.data, context={'lecture': lecture})
     if serializer.is_valid():
         homework = serializer.save()
+
+        student_emails = list(course.students.values_list("email", flat=True))
+
+        send_email_to_students.delay(student_emails, "Homework", f"Homework is assigned in {course.name}")
+
         return Response(HomeworkSerializer(homework).data, status=status.HTTP_201_CREATED)
 
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

@@ -103,8 +103,8 @@ class LectureSerializer(serializers.ModelSerializer):
     class Meta:
         model = Lecture
         fields = ['id', 'topic', 'sequence_number', 'course_name',
-                  'homework_count', 'created_at', 'updated_at']
-        read_only_fields = ['id', 'course_name', 'created_at', 'updated_at']
+                  'homework_count', 'created_at', 'updated_at', 'starts_at', 'meeting_url']
+        read_only_fields = ['id', 'course_name', 'created_at', 'updated_at', 'meeting_url']
 
     def get_homework_count(self, obj):
         return obj.homework_assignments.count()

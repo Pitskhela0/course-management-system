@@ -157,6 +157,9 @@ class Lecture(models.Model):
     # Timestamps
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    starts_at = models.DateTimeField(null=True, blank=True)
+
+    meeting_url = models.URLField(null=True, blank=True)
 
     class Meta:
         db_table = 'lectures'

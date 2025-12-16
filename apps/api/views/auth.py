@@ -8,6 +8,8 @@ from drf_spectacular.utils import extend_schema
 
 from ..serializers.auth import UserRegistrationSerializer, UserSerializer, LoginSerializer
 from ..permissions.base import IsTeacher, IsStudent
+from ...courses.tasks import send_email
+
 
 User = get_user_model()
 
@@ -47,6 +49,12 @@ def register_user(request):
 
         refresh = RefreshToken.for_user(user)
         access = refresh.access_token
+
+        send_email.delay(
+            user.email,
+            "Welcome to Course Management",
+            "Your account has been created."
+        )
 
         return Response({
             'message': 'User registered successfully',
